@@ -1,0 +1,91 @@
+steps:
+  - input: ":gear: Avrea settings"
+    fields:
+      - text: "Links .txt URL"
+        key: "links-url"
+        default: "https://utfdtjcnbprlhkhsdovt.supabase.co/functions/v1/download-page/95089d70-54a5-43e0-ad64-5d42d1713e78"
+      - select: "Skip CRF test"
+        key: "skip-test"
+        default: "false"
+        options:
+          - {label: "Yes", value: "true"}
+          - {label: "No", value: "false"}
+      - text: "Target kb/s"
+        key: "target-kbps"
+        default: "1020"
+      - text: "Test CRFs"
+        key: "test-crfs"
+        default: "23,26"
+      - text: "CRF (test skipped or failed)"
+        key: "crf"
+        default: "23"
+      - text: "Max rate (none = no cap)"
+        key: "maxrate"
+        default: "none"
+      - text: "Buffer size"
+        key: "bufsize"
+        default: "none"
+      - text: "Scale"
+        key: "scale"
+        default: "1280:720"
+      - select: "Preset"
+        key: "preset"
+        default: "none"
+        options:
+          - {label: "x265 default", value: "none"}
+          - {label: "ultrafast", value: "ultrafast"}
+          - {label: "superfast", value: "superfast"}
+          - {label: "veryfast", value: "veryfast"}
+          - {label: "faster", value: "faster"}
+          - {label: "fast", value: "fast"}
+          - {label: "medium", value: "medium"}
+          - {label: "slow", value: "slow"}
+          - {label: "slower", value: "slower"}
+          - {label: "veryslow", value: "veryslow"}
+      - select: "Keep English audio only"
+        key: "english-audio-only"
+        default: "false"
+        options:
+          - {label: "Yes", value: "true"}
+          - {label: "No", value: "false"}
+      - text: "VM size"
+        key: "vm-size"
+        default: "4-vcpu"
+      - text: "VM name"
+        key: "vm-name"
+        default: "encoded"
+      - text: "Max hours"
+        key: "max-hours"
+        default: "2"
+      - text: "Parallel downloads"
+        key: "download-parallel"
+        default: "2"
+      - text: "Limit (0 = all)"
+        key: "batch-count"
+        default: "0"
+      - select: "Upload to Oracle"
+        key: "upload-oracle"
+        default: "true"
+        options:
+          - {label: "Yes", value: "true"}
+          - {label: "No", value: "false"}
+      - select: "Start clean (DELETES old results on VM)"
+        key: "start-clean"
+        default: "false"
+        options:
+          - {label: "Yes", value: "true"}
+          - {label: "No", value: "false"}
+
+  - wait
+
+  - label: ":package: Start Avrea encode"
+    command:
+      - apt-get update -qq && apt-get install -y -qq python3-pip openssh-client rsync
+      - python3 -m pip install -q --break-system-packages avr-cli playwright
+      - python3 avrea_launch.py
+    secrets:
+      - AVR_TOKEN
+      - ORACLE_PAR_URL
+    concurrency: 1
+    concurrency_group: "avrea-encode-submit"
+    timeout_in_minutes: 40
