@@ -1377,6 +1377,16 @@ def main():
     rc, _, al = avr("auth", "status")
     if rc != 0: sys.exit("Avrea sign-in failed: " + al[-300:])
     ensure_key()
+    if flag("SHOW_LOG", False):                        # read-only: nothing is started, changed or deleted
+        ref = SANDBOX.strip() or VM_NAME
+        was = vm_state(ref)
+        if was == "GONE": sys.exit(f"No VM called {ref}.")
+        print("VM state before reading:", was)
+        wake_vm(ref)
+        out, _ = run_on(None, f"cd {WORK} && for f in events.log job.log post.out; do echo \"===== $f\"; tail -n 60 $f 2>/dev/null; done", 90)
+        print(out)
+        if was == "PAUSED" and not vm_busy(ref): print(stop_vm(ref))
+        return
 
     text = fetch_links_text()
     if is_script(text):
@@ -1391,6 +1401,9 @@ def main():
 
     ref = SANDBOX.strip() or VM_NAME
     old = []
+    if START_CLEAN and vm_info(ref):                   # a new VM is the only way to get a new time limit
+        rc, _, al = avr("vm", "delete", ref, "--yes", "--wait", *ORG, timeout=600)
+        if rc != 0: sys.exit("Could not delete the old VM: " + al[-300:])
     if vm_info(ref) and not START_CLEAN:
         wake_vm(ref)
         out, code = run_on(None, f"if [ -e {WORK}/meta.json ]; then cat {WORK}/meta.json; else echo '[]'; fi", 60)
